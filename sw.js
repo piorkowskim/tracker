@@ -1,13 +1,13 @@
-const CACHE = 'maliduzi-v3';
+const CACHE = 'maliduzi-v4';
 const ASSETS = [
   './',
   'index.html',
   'styles.css',
   'app.js',
   'manifest.webmanifest',
-  'icons/icon-180.png',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
+  'icons/kitten-180.png',
+  'icons/kitten-192.png',
+  'icons/kitten-512.png',
 ];
 
 self.addEventListener('install', (e) => {
