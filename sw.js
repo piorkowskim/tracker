@@ -1,4 +1,4 @@
-const CACHE = 'maliduzi-v2';
+const CACHE = 'maliduzi-v3';
 const ASSETS = [
   './',
   'index.html',

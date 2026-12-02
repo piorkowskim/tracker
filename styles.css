@@ -4,12 +4,12 @@
   --text: #18181b;
   --muted: #71717a;
   --line: #e4e4e7;
-  --accent: #0f766e;
+  --accent: #a8577f;
   --stop: #dc2626;
-  --l1: #ccfbf1;
-  --l2: #5eead4;
-  --l3: #0d9488;
-  --l3-text: #fff;
+  --l1: #f5e4ec;
+  --l2: #e6c3d3;
+  --l3: #d5a6bd;
+  --l3-text: #18181b;
   --warn-bg: #fef3c7;
   --warn-text: #92400e;
   --head: #d5a6bd;
@@ -23,11 +23,11 @@
     --text: #fafafa;
     --muted: #a1a1aa;
     --line: #27272a;
-    --accent: #14b8a6;
-    --l1: #134e4a;
-    --l2: #0f766e;
-    --l3: #14b8a6;
-    --l3-text: #042f2e;
+    --accent: #e3a9c5;
+    --l1: #3a2530;
+    --l2: #5c3a4c;
+    --l3: #8f5c76;
+    --l3-text: #fdf2f8;
     --warn-bg: #422006;
     --warn-text: #fcd34d;
     --head: #7a4a63;
@@ -93,13 +93,13 @@ button { cursor: pointer; }
   border: 0;
   font-size: 28px;
   font-weight: 700;
-  color: #fff;
-  background: var(--accent);
-  box-shadow: 0 8px 24px rgb(15 118 110 / .35);
+  color: var(--head-text);
+  background: var(--head);
+  box-shadow: 0 8px 24px rgb(213 166 189 / .5);
   transition: transform .1s, background .2s;
 }
 .toggle:active { transform: scale(.96); }
-.working .toggle { background: var(--stop); box-shadow: 0 8px 24px rgb(220 38 38 / .35); }
+.working .toggle { background: var(--stop); color: #fff; box-shadow: 0 8px 24px rgb(220 38 38 / .35); }
 
 .today { color: var(--muted); }
 .today strong { color: var(--text); }
