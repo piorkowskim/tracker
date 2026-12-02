@@ -1,13 +1,14 @@
 'use strict';
 
 const KEY = 'maliduzi.sessions.v1';
+const RATE_KEY = 'maliduzi.rate';
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
 const $ = (id) => document.getElementById(id);
 
 const monthFmt = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' });
 const dayFmt = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
-const weekdayFmt = new Intl.DateTimeFormat('pl-PL', { weekday: 'short' });
+const longWeekdayFmt = new Intl.DateTimeFormat('pl-PL', { weekday: 'long' });
 
 let sessions = load();
 let view = startOfMonth(new Date());
@@ -206,11 +207,38 @@ function addSession() {
   render();
 }
 
-function renderReport() {
+function fmtHM(ms) {
+  const m = Math.max(0, Math.round(ms / 60000));
+  return `${Math.floor(m / 60)}h ${pad(m % 60)}m`;
+}
+
+function fmtMoney(v) {
+  return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' zł';
+}
+
+function fmtDate(d) { return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; }
+
+function getRate() { return parseFloat(localStorage.getItem(RATE_KEY)) || 0; }
+
+function rangeKeys(from, to) {
+  const keys = [];
+  for (const d = keyToDate(from); dayKey(d) <= to; d.setDate(d.getDate() + 1)) keys.push(dayKey(d));
+  return keys;
+}
+
+function periodLabel(from, to) {
+  const a = keyToDate(from), b = keyToDate(to);
+  const fullMonth = a.getDate() === 1 && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() &&
+    b.getDate() === new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate();
+  return fullMonth ? monthFmt.format(a) : `${fmtDate(a)} – ${fmtDate(b)}`;
+}
+
+function summaryHtml(from, to, forPrint) {
   const now = Date.now();
+  const rate = getRate();
   let rows = '', total = 0, worked = 0;
 
-  for (const key of monthKeys()) {
+  for (const key of rangeKeys(from, to)) {
     const items = sessionsOn(key);
     if (!items.length) continue;
     worked++;
@@ -222,27 +250,48 @@ function renderReport() {
     items.forEach((s, i) => {
       rows += '<tr>' +
         (i === 0
-          ? `<td ${span}>${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}</td>` +
-            `<td ${span}>${weekdayFmt.format(date)}</td>`
+          ? `<td ${span}>${pad(date.getDate())}/${pad(date.getMonth() + 1)}</td><td ${span}>${longWeekdayFmt.format(date)}</td>`
           : '') +
         `<td>${hhmm(s.start)}</td><td>${s.end == null ? '—' : hhmm(s.end)}</td>` +
-        (i === 0 ? `<td ${span}>${fmtDur(dayTotal)}</td>` : '') +
+        (i === 0 ? `<td ${span} class="sum">${fmtHM(dayTotal)}</td>` : '') +
         '</tr>';
     });
   }
 
-  $('report').innerHTML =
-    `<h1>Ewidencja czasu pracy</h1><h2>${monthFmt.format(view)}</h2>` +
-    `<table><thead><tr><th>Data</th><th>Dzień</th><th>Wejście</th><th>Wyjście</th><th>Czas</th></tr></thead>` +
-    `<tbody>${rows || '<tr><td colspan="5">Brak wpisów</td></tr>'}</tbody>` +
-    `<tfoot><tr><td colspan="4">Suma (${worked} dni)</td><td>${fmtDur(total)}</td></tr></tfoot></table>` +
-    `<p class="generated">Wygenerowano ${new Date().toLocaleString('pl-PL')}</p>`;
+  const stat = (label, value, cls = '') => `<div class="${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+  return '<dl class="stats">' +
+    stat('Okres', periodLabel(from, to), 'period') +
+    stat('Dni pracy', worked) +
+    stat('Godziny', fmtHM(total)) +
+    (forPrint && rate ? stat('Stawka', `${String(rate).replace('.', ',')} zł/h`) : '') +
+    (rate ? stat('Wypłata', fmtMoney(total / HOUR * rate), 'pay') : '') +
+    '</dl>' +
+    '<table class="sheet"><thead><tr><th>Data</th><th>Dzień</th><th>Od</th><th>Do</th><th>Suma</th></tr></thead>' +
+    `<tbody>${rows || '<tr><td colspan="5">Brak wpisów</td></tr>'}</tbody></table>`;
 }
 
-function exportPdf() {
-  renderReport();
+function openSummary() {
+  const keys = monthKeys();
+  $('rangeFrom').value = keys[0];
+  $('rangeTo').value = keys[keys.length - 1];
+  $('rate').value = getRate() || '';
+  renderSummary();
+  $('summaryDialog').showModal();
+}
+
+function renderSummary() {
+  const from = $('rangeFrom').value, to = $('rangeTo').value;
+  $('summaryBody').innerHTML = from && to && from <= to
+    ? summaryHtml(from, to, false)
+    : '<p class="empty">Wybierz poprawny zakres dat.</p>';
+}
+
+function printSummary() {
+  const from = $('rangeFrom').value, to = $('rangeTo').value;
+  if (!from || !to || from > to) return;
+  $('report').innerHTML = '<h1>Ewidencja czasu pracy</h1>' + summaryHtml(from, to, true);
   const prevTitle = document.title;
-  document.title = `Godziny ${view.getFullYear()}-${pad(view.getMonth() + 1)}`;
+  document.title = `Godziny ${from} – ${to}`;
   window.print();
   setTimeout(() => { document.title = prevTitle; }, 1000);
 }
@@ -289,7 +338,11 @@ $('warn').addEventListener('click', (e) => { if (e.target.dataset.day) openDayDi
 $('sessionList').addEventListener('change', onSessionEdit);
 $('sessionList').addEventListener('click', onSessionClick);
 $('addSession').addEventListener('click', addSession);
-$('export').addEventListener('click', exportPdf);
+$('summaryBtn').addEventListener('click', openSummary);
+$('rangeFrom').addEventListener('change', renderSummary);
+$('rangeTo').addEventListener('change', renderSummary);
+$('rate').addEventListener('input', (e) => { localStorage.setItem(RATE_KEY, e.target.value.replace(',', '.')); renderSummary(); });
+$('printBtn').addEventListener('click', printSummary);
 $('backupExport').addEventListener('click', exportBackup);
 $('backupImport').addEventListener('change', importBackup);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });

@@ -38,7 +38,7 @@
       <div><span class="label">Suma</span><strong id="monthTotal"></strong></div>
       <div><span class="label">Dni w pracy</span><strong id="monthDays"></strong></div>
     </div>
-    <button id="export" class="secondary">Eksport do PDF</button>
+    <button id="summaryBtn" class="secondary">Podsumowanie</button>
   </section>
 
   <footer class="backup">
@@ -57,6 +57,22 @@
     <ul id="sessionList" class="sessions"></ul>
     <button type="button" id="addSession" class="secondary">+ Dodaj wpis</button>
     <div class="day-total">Razem: <strong id="dayTotal"></strong></div>
+  </form>
+</dialog>
+
+<dialog id="summaryDialog" class="wide">
+  <form method="dialog" class="dialog">
+    <header>
+      <h3>Podsumowanie</h3>
+      <button class="icon-btn" value="close" aria-label="Zamknij">✕</button>
+    </header>
+    <div class="range">
+      <label>Od<input type="date" id="rangeFrom" class="field"></label>
+      <label>Do<input type="date" id="rangeTo" class="field"></label>
+    </div>
+    <label class="rate">Stawka<input type="number" id="rate" class="field" inputmode="decimal" min="0" step="0.5" placeholder="0">zł/h</label>
+    <div id="summaryBody" class="summary-body"></div>
+    <button type="button" id="printBtn" class="secondary">Zapisz PDF</button>
   </form>
 </dialog>
 
